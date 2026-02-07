@@ -450,18 +450,62 @@ Could you please provide more details?`;
               )}
             </Card>
 
-            {/* WhatsApp Button */}
-            <Button 
-              className="whatsapp-btn" 
-              onClick={handleWhatsAppClick}
-              data-testid="whatsapp-btn"
-            >
-              <MessageCircle size={20} />
-              Inquire on WhatsApp
-            </Button>
+            {/* Action Buttons */}
+            <div className="action-buttons" style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+              <Button 
+                className="add-to-cart-btn" 
+                onClick={handleAddToCart}
+                disabled={addingToCart || !selectedSize || !selectedColor}
+                data-testid="add-to-cart-btn"
+                style={{
+                  flex: 1,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  color: 'white',
+                  fontWeight: '600',
+                  padding: '12px 20px',
+                  fontSize: '16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+              >
+                <ShoppingCart size={20} />
+                {addingToCart ? 'Adding...' : 'Add to Cart'}
+              </Button>
 
-            <p className="inquiry-note">
-              Click to send an inquiry about this product directly to our WhatsApp.
+              <Button 
+                className="whatsapp-btn" 
+                onClick={handleWhatsAppClick}
+                data-testid="whatsapp-btn"
+                style={{
+                  flex: 1,
+                  background: '#25D366',
+                  color: 'white',
+                  fontWeight: '600',
+                  padding: '12px 20px',
+                  fontSize: '16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+              >
+                <MessageCircle size={20} />
+                Inquire on WhatsApp
+              </Button>
+            </div>
+
+            <p className="inquiry-note" style={{ marginTop: '12px', textAlign: 'center', color: '#6b7280', fontSize: '14px' }}>
+              Add to cart or send an inquiry about this product directly to our WhatsApp.
             </p>
 
             {/* Return to Product Listings Button */}
