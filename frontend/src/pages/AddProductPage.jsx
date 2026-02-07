@@ -692,7 +692,7 @@ export const AddProductPage = () => {
             {currentStep === 2 && (
               <div className="step-content" data-testid="step-available-colours">
                 <p className="step-instruction">
-                  Select color for each uploaded image. Use Auto-Detect or manually select from the dropdown.
+                  Select color for each uploaded image. Use Auto-Detect or manually select from the color palette.
                 </p>
                 
                 {formData.images.length > 0 ? (
@@ -783,53 +783,60 @@ export const AddProductPage = () => {
                         {detectingColorForImage === currentImageIndex ? 'Detecting...' : 'Auto-Detect Color'}
                       </Button>
 
-                      {/* Color Dropdown with Search */}
+                      {/* Color Palette with Search */}
                       <div style={{ marginTop: '15px' }}>
                         <Label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500' }}>
-                          Select Color:
+                          Select Color (click to select/deselect):
                         </Label>
-                        <Select 
-                          value={getColorForImage(currentImageIndex)} 
-                          onValueChange={(value) => setColorForImage(currentImageIndex, value)}
-                        >
-                          <SelectTrigger data-testid={`color-select-${currentImageIndex}`}>
-                            <SelectValue placeholder="Select a color" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <div style={{ padding: '8px' }}>
-                              <Input
-                                placeholder="Search colors..."
-                                value={colorSearchTerm}
-                                onChange={(e) => setColorSearchTerm(e.target.value)}
-                                style={{ marginBottom: '8px' }}
-                                onClick={(e) => e.stopPropagation()}
-                              />
-                            </div>
-                            {colors.filter((color) => {
-                              const colorName = typeof color === 'string' ? color : color.name;
-                              return colorName.toLowerCase().includes(colorSearchTerm.toLowerCase());
-                            }).map((color) => {
-                              const colorName = typeof color === 'string' ? color : color.name;
-                              const colorHex = typeof color === 'string' ? color.toLowerCase() : color.hex;
-                              return (
-                                <SelectItem key={colorName} value={colorName}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                    <div 
-                                      style={{ 
-                                        width: '20px', 
-                                        height: '20px', 
-                                        backgroundColor: colorHex,
-                                        border: '1px solid #d1d5db',
-                                        borderRadius: '4px'
-                                      }}
-                                    />
-                                    <span>{colorName}</span>
-                                  </div>
-                                </SelectItem>
-                              );
-                            })}
-                          </SelectContent>
-                        </Select>
+                        
+                        {/* Search Box */}
+                        <div style={{ marginBottom: '15px' }}>
+                          <Input
+                            placeholder="Search colors..."
+                            value={colorSearchTerm}
+                            onChange={(e) => setColorSearchTerm(e.target.value)}
+                            data-testid="available-colors-search"
+                          />
+                        </div>
+
+                        {/* Color Palette */}
+                        <div className="colors-palette" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                          {colors.filter((color) => {
+                            const colorName = typeof color === 'string' ? color : color.name;
+                            return colorName.toLowerCase().includes(colorSearchTerm.toLowerCase());
+                          }).map((color) => {
+                            const colorName = typeof color === 'string' ? color : color.name;
+                            const colorHex = typeof color === 'string' ? color.toLowerCase() : color.hex;
+                            const isSelected = getColorForImage(currentImageIndex) === colorName;
+                            
+                            return (
+                              <div
+                                key={colorName}
+                                className={`color-option ${isSelected ? 'selected' : ''}`}
+                                onClick={() => {
+                                  // Toggle: if already selected, deselect (set to empty), otherwise select
+                                  if (isSelected) {
+                                    setColorForImage(currentImageIndex, '');
+                                  } else {
+                                    setColorForImage(currentImageIndex, colorName);
+                                  }
+                                }}
+                                data-testid={`available-color-${colorName}`}
+                                title={colorName}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <div 
+                                  className="color-swatch"
+                                  style={{ backgroundColor: colorHex }}
+                                />
+                                <span className="color-name">{colorName}</span>
+                                {isSelected && (
+                                  <Check className="color-check" size={16} />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       {/* Display Selected Color */}
