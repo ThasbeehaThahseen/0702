@@ -272,6 +272,49 @@ class FeedbackSubmit(BaseModel):
 class CartEnquiry(BaseModel):
     items: List[dict]
 
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    mobile_number: str
+    username: Optional[str] = None
+    otp: Optional[str] = None
+    otp_expiry: Optional[datetime] = None
+    is_verified: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SendOTPRequest(BaseModel):
+    mobile_number: str
+
+class VerifyOTPRequest(BaseModel):
+    mobile_number: str
+    otp: str
+
+class CreateAccountRequest(BaseModel):
+    mobile_number: str
+    username: str
+
+class CartItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    product_id: str
+    name: str
+    image: str
+    short_description: str
+    price: float
+    selected_size: str
+    selected_color: str
+    is_selected: bool = False
+    added_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AddToCartRequest(BaseModel):
+    product_id: str
+    name: str
+    image: str
+    short_description: str
+    price: float
+    selected_size: str
+    selected_color: str
+
 # ==================== HELPER FUNCTIONS ====================
 
 def create_access_token(data: dict):
