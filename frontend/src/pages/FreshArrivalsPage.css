@@ -204,11 +204,27 @@
   }
   
   .products-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
   
   .product-image-wrapper {
-    height: 200px;
+    padding-top: 75%;
+  }
+
+  .product-info {
+    padding: 10px;
+  }
+
+  .product-name {
+    font-size: 13px;
+  }
+
+  .product-short-desc {
+    font-size: 11px;
+  }
+
+  .product-price {
+    font-size: 15px;
   }
 }
