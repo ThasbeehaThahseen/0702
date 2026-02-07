@@ -67,7 +67,7 @@
 .product-image-wrapper {
   position: relative;
   width: 100%;
-  padding-top: 133%;
+  padding-top: 75%;
   overflow: hidden;
   background: var(--surface-cream);
 }
