@@ -546,6 +546,16 @@ Could you please provide more details?`;
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* User Authentication Modal */}
+      <UserAuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onSuccess={handleAuthSuccess}
+      />
+
+      {/* Floating Cart Button */}
+      <FloatingCartButton />
     </div>
   );
 };
