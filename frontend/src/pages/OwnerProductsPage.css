@@ -250,11 +250,11 @@
 
   .products-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
+    gap: 12px;
   }
 
   .product-image-container {
-    height: 180px;
+    padding-top: 75%;
   }
 
   .product-card-footer {
