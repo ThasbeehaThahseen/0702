@@ -42,10 +42,16 @@ export const ProductDetailPage = () => {
   const [error, setError] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showWhatsAppDialog, setShowWhatsAppDialog] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
   const [selectedColor, setSelectedColor] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
+  const [addingToCart, setAddingToCart] = useState(false);
+
+  const { isUserAuthenticated } = useAuth();
+  const { addToCart, fetchCart } = useCart();
+  const { toast } = useToast();
 
   // Minimum swipe distance (in px)
   const minSwipeDistance = 50;
