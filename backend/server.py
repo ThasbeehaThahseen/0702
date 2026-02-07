@@ -457,6 +457,333 @@ async def verify_owner(username: str = Depends(verify_token)):
     """Verify owner token"""
     return {"username": username, "authenticated": True}
 
+# ==================== USER AUTHENTICATION ROUTES ====================
+
+@api_router.post("/auth/send-otp")
+async def send_otp(request: SendOTPRequest):
+    """Send OTP to mobile number"""
+    try:
+        mobile_number = request.mobile_number
+        
+        # Generate OTP
+        otp = generate_otp()
+        otp_expiry = datetime.now(timezone.utc) + timedelta(minutes=10)
+        
+        # Check if user exists
+        existing_user = await db.users.find_one({"mobile_number": mobile_number})
+        
+        if existing_user:
+            # Update OTP for existing user
+            await db.users.update_one(
+                {"mobile_number": mobile_number},
+                {"$set": {"otp": otp, "otp_expiry": otp_expiry.isoformat()}}
+            )
+        else:
+            # Create new user with OTP
+            user = User(
+                mobile_number=mobile_number,
+                otp=otp,
+                otp_expiry=otp_expiry,
+                is_verified=False
+            )
+            doc = user.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['otp_expiry'] = doc['otp_expiry'].isoformat()
+            await db.users.insert_one(doc)
+        
+        # In production, send OTP via SMS service (Twilio, etc.)
+        # For now, return OTP in response (ONLY FOR DEVELOPMENT)
+        logging.info(f"OTP for {mobile_number}: {otp}")
+        
+        return {
+            "message": "OTP sent successfully",
+            "otp": otp,  # Remove this in production
+            "expires_in_minutes": 10
+        }
+    except Exception as e:
+        logging.error(f"Send OTP error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to send OTP")
+
+@api_router.post("/auth/verify-otp")
+async def verify_otp(request: VerifyOTPRequest):
+    """Verify OTP and login user"""
+    try:
+        mobile_number = request.mobile_number
+        otp = request.otp
+        
+        # Find user
+        user = await db.users.find_one({"mobile_number": mobile_number})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check OTP
+        if user.get("otp") != otp:
+            raise HTTPException(status_code=401, detail="Invalid OTP")
+        
+        # Check OTP expiry
+        otp_expiry = datetime.fromisoformat(user.get("otp_expiry"))
+        if datetime.now(timezone.utc) > otp_expiry:
+            raise HTTPException(status_code=401, detail="OTP expired")
+        
+        # Mark as verified
+        await db.users.update_one(
+            {"mobile_number": mobile_number},
+            {"$set": {"is_verified": True, "otp": None, "otp_expiry": None}}
+        )
+        
+        # Create JWT token
+        access_token = create_access_token(data={"sub": mobile_number, "user_id": user["id"]})
+        
+        # Check if user has username
+        has_username = bool(user.get("username"))
+        
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "has_username": has_username,
+            "username": user.get("username"),
+            "user_id": user["id"]
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Verify OTP error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to verify OTP")
+
+@api_router.post("/auth/create-account")
+async def create_account(request: CreateAccountRequest):
+    """Create username for user account"""
+    try:
+        mobile_number = request.mobile_number
+        username = request.username
+        
+        # Find user
+        user = await db.users.find_one({"mobile_number": mobile_number})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        if not user.get("is_verified"):
+            raise HTTPException(status_code=401, detail="Mobile number not verified")
+        
+        # Update username
+        await db.users.update_one(
+            {"mobile_number": mobile_number},
+            {"$set": {"username": username}}
+        )
+        
+        return {
+            "message": "Account created successfully",
+            "username": username
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Create account error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to create account")
+
+def verify_user_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Verify user JWT token"""
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id: str = payload.get("user_id")
+        mobile_number: str = payload.get("sub")
+        if user_id is None or mobile_number is None:
+            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+        return {"user_id": user_id, "mobile_number": mobile_number}
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+
+@api_router.get("/auth/me")
+async def get_current_user(user_data: dict = Depends(verify_user_token)):
+    """Get current user info"""
+    user = await db.users.find_one({"id": user_data["user_id"]}, {"_id": 0, "otp": 0, "otp_expiry": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+# ==================== CART ROUTES ====================
+
+@api_router.post("/cart/add")
+async def add_to_cart(item: AddToCartRequest, user_data: dict = Depends(verify_user_token)):
+    """Add item to user's cart"""
+    try:
+        user_id = user_data["user_id"]
+        
+        # Create cart item
+        cart_item = CartItem(
+            product_id=item.product_id,
+            name=item.name,
+            image=item.image,
+            short_description=item.short_description,
+            price=item.price,
+            selected_size=item.selected_size,
+            selected_color=item.selected_color
+        )
+        
+        cart_item_doc = cart_item.model_dump()
+        cart_item_doc['added_at'] = cart_item_doc['added_at'].isoformat()
+        
+        # Check if user cart exists
+        user_cart = await db.carts.find_one({"user_id": user_id})
+        
+        if user_cart:
+            # Add item to existing cart
+            await db.carts.update_one(
+                {"user_id": user_id},
+                {"$push": {"items": cart_item_doc}}
+            )
+        else:
+            # Create new cart
+            await db.carts.insert_one({
+                "id": str(uuid.uuid4()),
+                "user_id": user_id,
+                "items": [cart_item_doc],
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+        
+        return {
+            "message": "Item added to cart successfully",
+            "item": cart_item_doc
+        }
+    except Exception as e:
+        logging.error(f"Add to cart error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to add item to cart")
+
+@api_router.get("/cart")
+async def get_cart(user_data: dict = Depends(verify_user_token)):
+    """Get user's cart items"""
+    try:
+        user_id = user_data["user_id"]
+        
+        user_cart = await db.carts.find_one({"user_id": user_id}, {"_id": 0})
+        
+        if not user_cart:
+            return {"items": [], "total_items": 0}
+        
+        return {
+            "items": user_cart.get("items", []),
+            "total_items": len(user_cart.get("items", []))
+        }
+    except Exception as e:
+        logging.error(f"Get cart error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to get cart")
+
+@api_router.delete("/cart/item/{item_id}")
+async def remove_from_cart(item_id: str, user_data: dict = Depends(verify_user_token)):
+    """Remove item from user's cart"""
+    try:
+        user_id = user_data["user_id"]
+        
+        result = await db.carts.update_one(
+            {"user_id": user_id},
+            {"$pull": {"items": {"id": item_id}}}
+        )
+        
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="Item not found in cart")
+        
+        return {"message": "Item removed from cart successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Remove from cart error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to remove item from cart")
+
+@api_router.put("/cart/item/{item_id}/toggle-select")
+async def toggle_item_selection(item_id: str, user_data: dict = Depends(verify_user_token)):
+    """Toggle item selection for WhatsApp enquiry"""
+    try:
+        user_id = user_data["user_id"]
+        
+        # Get current cart
+        user_cart = await db.carts.find_one({"user_id": user_id})
+        if not user_cart:
+            raise HTTPException(status_code=404, detail="Cart not found")
+        
+        # Find and toggle item
+        items = user_cart.get("items", [])
+        updated = False
+        for item in items:
+            if item["id"] == item_id:
+                item["is_selected"] = not item.get("is_selected", False)
+                updated = True
+                break
+        
+        if not updated:
+            raise HTTPException(status_code=404, detail="Item not found in cart")
+        
+        # Update cart
+        await db.carts.update_one(
+            {"user_id": user_id},
+            {"$set": {"items": items}}
+        )
+        
+        return {"message": "Item selection toggled successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Toggle item selection error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to toggle item selection")
+
+@api_router.post("/cart/enquire-selected")
+async def enquire_selected_items(user_data: dict = Depends(verify_user_token)):
+    """Send WhatsApp enquiry for selected cart items"""
+    try:
+        user_id = user_data["user_id"]
+        
+        # Get cart
+        user_cart = await db.carts.find_one({"user_id": user_id})
+        if not user_cart:
+            raise HTTPException(status_code=404, detail="Cart not found")
+        
+        # Get selected items
+        selected_items = [item for item in user_cart.get("items", []) if item.get("is_selected", False)]
+        
+        if not selected_items:
+            raise HTTPException(status_code=400, detail="No items selected")
+        
+        phone_number = "918072153196"
+        
+        # Format message with product details
+        message_parts = ["*PRODUCT ENQUIRY*%0A%0A"]
+        
+        for idx, item in enumerate(selected_items, 1):
+            message_parts.append(f"*Product {idx}:*%0A")
+            message_parts.append(f"Name: {item.get('name', 'N/A')}%0A")
+            message_parts.append(f"Price: ₹{item.get('price', 0)}%0A")
+            message_parts.append(f"Size: {item.get('selected_size', 'N/A')}%0A")
+            message_parts.append(f"Color: {item.get('selected_color', 'N/A')}%0A")
+            if item.get('short_description'):
+                message_parts.append(f"Description: {item.get('short_description')}%0A")
+            if item.get('image'):
+                message_parts.append(f"Image: {item.get('image')}%0A")
+            message_parts.append("%0A")
+        
+        message_parts.append("Please confirm availability and provide purchase details.")
+        
+        message = "".join(message_parts)
+        whatsapp_url = f"https://wa.me/{phone_number}?text={message}"
+        
+        # Store enquiry in database
+        enquiry_doc = {
+            "id": str(uuid.uuid4()),
+            "user_id": user_id,
+            "items": selected_items,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.enquiries.insert_one(enquiry_doc)
+        
+        return {
+            "message": "Enquiry prepared successfully",
+            "whatsapp_url": whatsapp_url
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Cart enquiry error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to process enquiry")
+
 # ==================== PRODUCT ROUTES ====================
 
 @api_router.get("/products", response_model=List[Product])
