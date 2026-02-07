@@ -22,6 +22,7 @@ export const CartPage = () => {
     if (isUserAuthenticated) {
       fetchCart();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isUserAuthenticated]);
 
   const handleToggleSelection = async (itemId) => {
