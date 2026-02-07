@@ -317,6 +317,10 @@ class AddToCartRequest(BaseModel):
 
 # ==================== HELPER FUNCTIONS ====================
 
+def generate_otp():
+    """Generate a 6-digit OTP"""
+    return ''.join([str(random.randint(0, 9)) for _ in range(6)])
+
 def create_access_token(data: dict):
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(hours=JWT_EXPIRATION_HOURS)
