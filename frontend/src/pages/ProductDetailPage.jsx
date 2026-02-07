@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Check, ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import {
@@ -22,6 +22,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
+import { UserAuthModal } from '../components/UserAuthModal';
+import { FloatingCartButton } from '../components/FloatingCartButton';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useToast } from '../hooks/use-toast';
 import './ProductDetailPage.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
