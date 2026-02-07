@@ -226,19 +226,19 @@
 
   .products-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+    gap: 12px;
   }
 
   .product-image-wrapper {
-    padding-top: 140%;
+    padding-top: 75%;
   }
 
   .product-info {
-    padding: 12px;
+    padding: 10px;
   }
 
   .product-name {
-    font-size: 14px;
+    font-size: 13px;
     margin-bottom: 4px;
   }
 
@@ -248,18 +248,8 @@
   }
 
   .product-price {
-    font-size: 16px;
-    margin-bottom: 8px;
-  }
-
-  .sizes-preview {
-    gap: 4px;
-    margin-top: 8px;
-  }
-
-  .size-tag {
-    padding: 3px 8px;
-    font-size: 10px;
+    font-size: 15px;
+    margin-bottom: 6px;
   }
 
   .new-badge {
