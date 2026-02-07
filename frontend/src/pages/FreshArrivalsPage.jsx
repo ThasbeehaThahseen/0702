@@ -107,14 +107,6 @@ export const FreshArrivalsPage = () => {
                   <h4 className="product-name" data-testid="product-name">{product.name}</h4>
                   <p className="product-short-desc" data-testid="product-short-desc">{product.short_description}</p>
                   <p className="product-price" data-testid="product-price">₹{product.price}</p>
-                  <div className="sizes-preview">
-                    {product.sizes.slice(0, 4).map(size => (
-                      <span key={size} className="size-tag">{size}</span>
-                    ))}
-                    {product.sizes.length > 4 && (
-                      <span className="size-tag more">+{product.sizes.length - 4}</span>
-                    )}
-                  </div>
                 </CardContent>
               </Card>
             ))}
