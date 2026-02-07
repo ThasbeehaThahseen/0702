@@ -108,6 +108,74 @@ Could you please provide more details?`;
     setShowWhatsAppDialog(false);
   };
 
+  const handleAddToCart = async () => {
+    // Check if user is authenticated
+    if (!isUserAuthenticated) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    // Validate selections
+    if (!selectedSize) {
+      toast({
+        title: 'Size required',
+        description: 'Please select a size before adding to cart',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (!selectedColor) {
+      toast({
+        title: 'Color required',
+        description: 'Please select a color before adding to cart',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    // Get current image URL
+    const currentImage = product.images && product.images.length > 0 
+      ? product.images[currentImageIndex].url 
+      : '/placeholder-image.png';
+
+    setAddingToCart(true);
+
+    const cartItem = {
+      product_id: product.id,
+      name: product.name,
+      image: currentImage,
+      short_description: product.short_description,
+      price: product.price,
+      selected_size: selectedSize,
+      selected_color: selectedColor
+    };
+
+    const result = await addToCart(cartItem);
+    setAddingToCart(false);
+
+    if (result.success) {
+      toast({
+        title: 'Added to cart!',
+        description: `${product.name} has been added to your cart`
+      });
+      // Fetch updated cart
+      await fetchCart();
+    } else {
+      toast({
+        title: 'Error',
+        description: result.error || 'Failed to add to cart',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const handleAuthSuccess = async () => {
+    // After successful authentication, try adding to cart again
+    setShowAuthModal(false);
+    await handleAddToCart();
+  };
+
   // Navigate to next image
   const nextImage = () => {
     if (product && product.images && product.images.length > 1) {
